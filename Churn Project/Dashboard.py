@@ -51,10 +51,9 @@ model, scaler, feature_columns, explainer = load_artifacts()
 
 
 def encode_new_customer(raw_df: pd.DataFrame) -> pd.DataFrame:
-    """Same fix from Day 4: lock in known categories before one-hot
-    encoding, so a single customer's row always produces the full set of
-    dummy columns the model was trained on — see DAY4_NOTES.md for why
-    this matters (a naive get_dummies on 1 row silently drops columns)."""
+    """Lock in known categories before one-hot encoding, so a single customer's
+    row always produces the full set of dummy columns the model was trained
+    on — a naive get_dummies on one row silently drops columns."""
     d = raw_df.copy()
     d["TotalCharges"] = pd.to_numeric(d["TotalCharges"], errors="coerce").fillna(0)
 
@@ -74,11 +73,11 @@ def encode_new_customer(raw_df: pd.DataFrame) -> pd.DataFrame:
 
 def get_recommendation(top_factors: pd.Series, risk_level: str) -> list[str]:
     """
-    Simple RULE-BASED recommendations layered on top of the ML output.
-    This is deliberately NOT another model — it's a lookup table mapping
-    "this feature is a top driver of risk" to "here's a concrete action."
-    This is what makes the dashboard a CONSULTATION tool instead of just
-    a number: it turns "why" into "what to do about it."
+    Simple rule-based recommendations layered on top of the ML output. Not
+    another model on purpose: it's a lookup table mapping "this feature is
+    a top driver of risk" to "here's a concrete action." This is what makes
+    the dashboard a consultation tool instead of just a number: it turns
+    "why" into "what to do about it."
     """
     if risk_level == "Low":
         return ["No action needed — customer shows strong retention signals."]
@@ -112,7 +111,7 @@ def get_recommendation(top_factors: pd.Series, risk_level: str) -> list[str]:
 # =============================================================================
 # for the UI part
 # =============================================================================
-st.title("📞 Telecom Retention Consultation Dashboard")
+st.title("Telecom Retention Consultation Dashboard")
 st.caption("Enter a customer's details to get a churn risk score, the "
            "factors driving it, and a suggested retention action.")
 
