@@ -1,40 +1,3 @@
-"""
-DAY 5 — Streamlit Consultation Dashboard
-===========================================
-Project : Telecom Customer Retention Consultation Platform
-Goal    : A real UI a retention agent could use — enter a customer's
-          details, get a risk score, see WHY, get a suggested action.
-
-DESIGN DECISION: this app loads the saved model artifacts directly
-(models/xgb_model.joblib etc. from Day 4) rather than calling the FastAPI
-backend over HTTP. Both architectures are valid — a separate API is more
-"proper" for a multi-client production system, but for a single Streamlit
-app, loading the model directly is simpler to run and deploy (one process
-instead of two, which matters for Day 6's free-tier deployment). The
-FastAPI backend from Day 4 still exists and still demonstrates you can
-build a REST API around the model — this file demonstrates the model
-serving a UI directly. Both are legitimate, common patterns.
-
-Because this needs to run as a standalone process (not inside your Colab
-session), it can't reuse in-memory variables like SCHEMA or X_train — it
-redefines the small amount of category/column info it needs, and loads
-everything else (the trained model, scaler, feature column order) from
-the joblib files Day 4 saved.
-
-HOW TO RUN THIS LOCALLY:
-    streamlit run day5_dashboard.py
-Then open the URL it prints (usually http://localhost:8501).
-
-CONCEPTS THIS FILE USES:
-  1. Streamlit basics — st.write, st.selectbox, st.slider, st.button,
-     session-less scripts that RE-RUN TOP TO BOTTOM on every interaction
-     (this is Streamlit's core execution model — worth understanding
-     before reading further, since it explains why there's no explicit
-     "on click" wiring: the whole script just re-executes)
-  2. Reusing a trained model + scaler outside of the training script
-  3. Basic rule-based recommendations layered on top of ML output
-"""
-
 import os
 import joblib
 import pandas as pd
@@ -43,9 +6,6 @@ import streamlit as st
 import plotly.graph_objects as go
 import shap
 
-# -----------------------------------------------------------------------
-# Page config — must be the first Streamlit command in the script
-# -----------------------------------------------------------------------
 st.set_page_config(
     page_title="Retention Consultation Dashboard",
     page_icon="📞",
@@ -54,12 +14,6 @@ st.set_page_config(
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "models")
 
-# -----------------------------------------------------------------------
-# Category definitions — same source of truth as Day 4's SCHEMA, kept
-# here explicitly since this script runs standalone (no shared session
-# state with the notebook). If you add/change categories in your data
-# audit's SCHEMA, mirror the change here too.
-# -----------------------------------------------------------------------
 CATEGORIES = {
     "gender": ["Female", "Male"],
     "Partner": ["No", "Yes"],
@@ -85,15 +39,6 @@ MULTI_CAT_COLS = [
 ]
 NUMERIC_COLS = ["tenure", "MonthlyCharges", "TotalCharges"]
 
-
-# -----------------------------------------------------------------------
-# Load model artifacts ONCE per session, not on every interaction.
-# @st.cache_resource tells Streamlit: run this function once, keep the
-# result in memory, and reuse it across every re-run of the script
-# (Streamlit re-runs the whole file top-to-bottom on every widget
-# interaction — without caching, you'd reload the model from disk every
-# single time someone moves a slider, which would make the app feel slow).
-# -----------------------------------------------------------------------
 @st.cache_resource
 def load_artifacts():
     model = joblib.load(os.path.join(MODEL_DIR, "xgb_model.joblib"))
@@ -166,7 +111,7 @@ def get_recommendation(top_factors: pd.Series, risk_level: str) -> list[str]:
 
 
 # =============================================================================
-# UI LAYOUT
+# for the UI part
 # =============================================================================
 st.title("📞 Telecom Retention Consultation Dashboard")
 st.caption("Enter a customer's details to get a churn risk score, the "
@@ -233,7 +178,7 @@ with col_results:
         risk_level = "High" if proba >= 0.7 else "Medium" if proba >= 0.4 else "Low"
         risk_color = {"High": "#e74c3c", "Medium": "#f39c12", "Low": "#2ecc71"}[risk_level]
 
-        # --- Risk gauge ---
+        
         fig = go.Figure(go.Indicator(
             mode="gauge+number",
             value=proba * 100,
@@ -252,7 +197,7 @@ with col_results:
         fig.update_layout(height=280, margin=dict(l=20, r=20, t=50, b=20))
         st.plotly_chart(fig, use_container_width=True)
 
-        # --- SHAP explanation for this customer ---
+       
         shap_vals = explainer.shap_values(scaled)[0]
         contributions = pd.Series(shap_vals, index=scaled.columns)
         top5 = contributions.reindex(contributions.abs().sort_values(ascending=False).index).head(5)
@@ -270,7 +215,6 @@ with col_results:
         )
         st.plotly_chart(factor_fig, use_container_width=True)
 
-        # --- Recommended actions ---
         st.markdown("**Recommended actions**")
         for action in get_recommendation(top5, risk_level):
             st.info(action)
