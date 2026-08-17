@@ -8,7 +8,6 @@ import shap
 
 st.set_page_config(
     page_title="Retention Consultation Dashboard",
-    page_icon="📞",
     layout="wide",
 )
 
