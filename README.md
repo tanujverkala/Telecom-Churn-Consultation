@@ -4,7 +4,7 @@ A machine learning tool that predicts telecom customer churn risk and
 explains *why* — turning a black-box prediction into an actionable
 consultation an agent can use, not just a number.
 
-**Live app:** _add your Streamlit Community Cloud URL here once deployed_
+**Live app:** https://telecom-churn-consultation-project.streamlit.app/
 
 ## What it does
 
